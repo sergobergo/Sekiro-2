@@ -713,11 +713,11 @@ function updateParticles(dt) {
 function nearestInteractable() {
   const p = G.player, L = World.level;
   const cands = [];
-  for (const ch of L.chests) if (!ch.opened && dist(p, ch) < 70) cands.push({ kind: 'chest', obj: ch, label: 'Открыть сундук' });
-  for (const id of L.idols) if (dist(p, id) < 70) cands.push({ kind: 'idol', obj: id, label: id.lit ? 'Отдохнуть у идола' : 'Зажечь идола' });
-  if (G.blacksmith && !G.blacksmith.transformed && dist(p, G.blacksmith) < 80) cands.push({ kind: 'smith', obj: G.blacksmith, label: 'Говорить с Генсаем' });
-  if (G.portal && dist(p, G.portal) < 70) cands.push({ kind: 'portal', obj: G.portal, label: 'Вернуться к кузнице' });
-  if (G.door && dist(p, G.door) < 80) cands.push({ kind: 'door', obj: G.door, label: 'Выбрать локацию' });
+  for (const ch of L.chests) if (!ch.opened && dist(p, ch) < 130) cands.push({ kind: 'chest', obj: ch, label: 'Открыть сундук' });
+  for (const id of L.idols) if (dist(p, id) < 130) cands.push({ kind: 'idol', obj: id, label: id.lit ? 'Отдохнуть у идола' : 'Зажечь идола' });
+  if (G.blacksmith && !G.blacksmith.transformed && dist(p, G.blacksmith) < 150) cands.push({ kind: 'smith', obj: G.blacksmith, label: 'Говорить с Генсаем' });
+  if (G.portal && dist(p, G.portal) < 130) cands.push({ kind: 'portal', obj: G.portal, label: 'Вернуться к кузнице' });
+  if (G.door && dist(p, G.door) < 150) cands.push({ kind: 'door', obj: G.door, label: 'Выбрать локацию' });
   return cands[0] || null;
 }
 

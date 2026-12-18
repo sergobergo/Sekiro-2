@@ -204,6 +204,7 @@ const Render = {
       ctx.fillRect(ch.x - 16, ch.y - 26, 32, 8);
       ctx.fillStyle = '#c9a050'; ctx.fillRect(ch.x - 3, ch.y - 22, 6, 8);
       if (!ch.opened) { ctx.fillStyle = 'rgba(255,210,106,0.5)'; ctx.beginPath(); ctx.arc(ch.x, ch.y - 14, 3 + Math.sin(G.time * 4) * 1.5, 0, 7); ctx.fill(); }
+      if (!ch.opened) this.interactMark(ctx, ch.x, ch.y - 62);
     }
     for (const id of L.idols) {
       ctx.fillStyle = '#6a7078';
@@ -216,6 +217,7 @@ const Render = {
         ctx.fillStyle = 'rgba(140,200,255,0.18)';
         ctx.beginPath(); ctx.arc(id.x, id.y - 52, 18 + Math.sin(G.time * 3) * 3, 0, 7); ctx.fill();
       }
+      this.interactMark(ctx, id.x, id.y - 92);
     }
     // ячейки на земле
     for (const c of L.cells) {
@@ -243,6 +245,7 @@ const Render = {
       }
       ctx.fillStyle = 'rgba(180,220,255,0.9)';
       ctx.beginPath(); ctx.arc(pt.x, pt.y - 40, 6, 0, 7); ctx.fill();
+      this.interactMark(ctx, pt.x, pt.y - 95);
     }
     if (G.door) {
       const dr = G.door;
@@ -251,7 +254,22 @@ const Render = {
       ctx.fillRect(dr.x - 40, dr.y - 100, 80, 10); ctx.fillRect(dr.x - 34, dr.y - 78, 68, 7);
       ctx.fillStyle = 'rgba(255,200,90,0.2)';
       ctx.beginPath(); ctx.arc(dr.x, dr.y - 50, 26, 0, 7); ctx.fill();
+      this.interactMark(ctx, dr.x, dr.y - 138);
     }
+  },
+
+  // пульсирующая метка над объектом рядом с игроком
+  interactMark(ctx, x, y) {
+    if (G.state !== 'play' || !G.player) return;
+    const p = G.player;
+    if (Math.hypot((p.x + p.w / 2) - x, (p.y + p.h / 2) - y) > 280) return;
+    const yy = y + Math.sin(G.time * 3) * 4;
+    ctx.fillStyle = 'rgba(255,215,106,0.95)';
+    ctx.beginPath(); ctx.arc(x, yy, 17, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,215,106,0.35)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, yy, 23 + Math.sin(G.time * 3) * 3, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#241a08'; ctx.font = 'bold 19px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('E', x, yy + 7);
   },
 
   // ---------- кузнец ----------
@@ -279,6 +297,7 @@ const Render = {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('Генсай, кузнец', x, y - 60);
+    this.interactMark(ctx, x, y - 98);
   },
 
   // ---------- персонаж (параметрический) ----------
@@ -566,11 +585,14 @@ const Render = {
     // подсказка взаимодействия
     const inter = G.interact;
     if (inter && G.state === 'play') {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      const tw = ctx.measureText(inter.label).width + 60;
-      ctx.fillRect(this.W/2 - tw/2, this.H - 130, tw, 30);
-      ctx.fillStyle = '#e8d8a0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('[E] ' + inter.label, this.W/2, this.H - 110);
+      ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+      const tw = ctx.measureText('[E] ' + inter.label).width + 60;
+      ctx.fillStyle = 'rgba(20,16,10,0.88)';
+      ctx.fillRect(this.W/2 - tw/2, this.H - 160, tw, 48);
+      ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = 2;
+      ctx.strokeRect(this.W/2 - tw/2, this.H - 160, tw, 48);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText('[E] ' + inter.label, this.W/2, this.H - 126);
     }
 
     // тосты
