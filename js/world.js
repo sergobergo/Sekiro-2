@@ -200,20 +200,20 @@ const World = {
     const y0 = Math.floor(e.y / TILE), y1 = Math.floor((e.y + e.h - 1) / TILE);
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const t = this.tileAt(tx, ty);
-      if (t === 1) {
+      if (t === 1 || t === 3) { // шипы тоже твёрдые
         if (e.vy > 0) { e.y = ty * TILE - e.h; e.vy = 0; e.onGround = true; }
         else if (e.vy < 0) { e.y = (ty + 1) * TILE; e.vy = 0; }
       } else if (t === 2 && e.vy >= 0 && prevBottom <= ty * TILE + 1) {
         e.y = ty * TILE - e.h; e.vy = 0; e.onGround = true;
       }
     }
-    // шипы
-    if (e.hurtBySpikes) {
-      for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-        if (this.tileAt(tx, ty) === 3) { e.onSpikes = true; return; }
-      }
-    }
+    // шипы: проверяем тайл под ногами
     e.onSpikes = false;
+    if (e.onGround) {
+      const bx = Math.floor((e.x + e.w / 2) / TILE);
+      const by = Math.floor((e.y + e.h + 4) / TILE);
+      if (this.tileAt(bx, by) === 3) e.onSpikes = true;
+    }
   },
 
   // ---------- камера ----------

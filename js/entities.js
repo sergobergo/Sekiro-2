@@ -9,7 +9,11 @@ function meleeBox(e, range, h) {
   const x = e.facing > 0 ? e.x + e.w - 4 : e.x - range + 4;
   return { x, y: e.y + e.h / 2 - h / 2, w: range, h };
 }
-function dist(a, b) { return Math.hypot((a.x + a.w / 2) - (b.x + b.w / 2), (a.y + a.h / 2) - (b.y + b.h / 2)); }
+function dist(a, b) {
+  const ax = a.x + (a.w ? a.w / 2 : 0), ay = a.y + (a.h ? a.h / 2 : 0);
+  const bx = b.x + (b.w ? b.w / 2 : 0), by = b.y + (b.h ? b.h / 2 : 0);
+  return Math.hypot(ax - bx, ay - by);
+}
 
 // ---------- частицы и тексты ----------
 function spawnParticles(x, y, n, color, spd, life, size, grav) {
@@ -268,6 +272,7 @@ class Player {
         }
         break; }
       case 'spear': {
+        this.swingId++;
         const box = meleeBox(this, 120, 40);
         for (const e of G.enemies) {
           if (e.dead || e.lastSwing === this.swingId) continue;
@@ -294,6 +299,7 @@ class Player {
         mistP(this.x + this.w/2, this.y + this.h/2, 14);
         SFX.dodge(); break; }
       case 'axe': {
+        this.swingId++;
         const box = meleeBox(this, 80, 70);
         for (const e of G.enemies) {
           if (e.dead || e.lastSwing === this.swingId) continue;
