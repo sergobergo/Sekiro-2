@@ -451,12 +451,16 @@ class Enemy {
     this.dead = true;
     const c = this.center();
     blood(c.x, c.y, 20);
-    // ячейки
-    const [lo, hi] = this.def.cells || [2, 4];
-    const n = Math.max(1, Math.round((lo + hi) / 2 / 3));
-    for (let i = 0; i < n; i++) {
-      G.drops.push({ x: c.x + (Math.random()-0.5)*30, y: c.y + (Math.random()-0.5)*20,
-        amt: Math.max(1, Math.round((lo + Math.random()*(hi-lo)) / n)), taken: false });
+    // награда за убийство: ячейки сразу, без потерь
+    if (!this.isBoss) {
+      const [lo, hi] = this.def.cells || [2, 4];
+      const diff = (G.locId && locById(G.locId)) ? locById(G.locId).diff : 1;
+      const amt = Math.max(1, Math.round((lo + Math.random() * (hi - lo)) * diff));
+      G.save.cells += amt;
+      storeSave(G.save);
+      floatText(c.x, c.y - 24, '+' + amt + ' ◉ ячеек', '#ffd76a');
+      spawnParticles(c.x, c.y, 10, '#ffd76a', 180, 0.55, 3, -120);
+      SFX.pickup();
     }
     if (this.isBoss) G.onBossKilled && G.onBossKilled(this);
   }
@@ -566,15 +570,17 @@ class Enemy {
     }
 
     this.vy = Math.min(1500, this.vy + 2400 * dt);
+    // не наступать на шипы и в пропасть (кроме боссов)
+    if (!this.isBoss && this.onGround && Math.abs(this.vx) > 1) {
+      const ahead = this.facing > 0 ? this.x + this.w + 14 : this.x - 14;
+      const fx = Math.floor(ahead / TILE), fy = Math.floor((this.y + this.h + 16) / TILE);
+      const t1 = World.tileAt(fx, fy), t2 = World.tileAt(fx, fy + 1), t3 = World.tileAt(fx, fy + 2);
+      const hazard = t1 === 3 || (t1 === 0 && t2 === 0 && t3 === 0); // шипы или обрыв
+      if (hazard) { this.vx = 0; this.dir *= -1; if (this.state !== 'combat') this.facing *= -1; }
+    }
     World.move(this, dt);
     // падение в пропасть — враг гибнет
     if (this.y > World.level.H * TILE + 120) { this.kill(); return; }
-    // разворот у обрыва (кроме боссов)
-    if (!this.isBoss && this.onGround && Math.abs(this.vx) > 1) {
-      const ahead = this.facing > 0 ? this.x + this.w + 12 : this.x - 12;
-      const floorT = World.tileAt(Math.floor(ahead / TILE), Math.floor((this.y + this.h + 14) / TILE));
-      if (floorT === 0) { this.dir *= -1; this.vx = 0; this.facing *= -1; }
-    }
     // не уходить далеко от дома (кроме боссов)
     if (!this.isBoss && Math.abs(this.x - this.homeX) > 700) { this.alert = false; this.state = 'idle'; }
   }

@@ -21,17 +21,18 @@ const World = {
     const baseY = H - 4;       // базовая высота земли
 
     // сегменты земли: идём слева направо, высота гуляет
-    let x = 0, gy = baseY;
+    let x = 0, gy = baseY, justGap = false;
     const segments = [];
     while (x < arenaStart - 4) {
       const len = rng.int(9, 17);
       const endX = Math.min(arenaStart - 2, x + len);
-      // иногда — пропасть
-      const gap = (x > 12 && rng.chance(0.22)) ? rng.int(2, 4) : 0;
+      // иногда — пропасть (не две подряд, иначе непроходимый провал)
+      const gap = (x > 12 && !justGap && rng.chance(0.22)) ? rng.int(2, 4) : 0;
       if (gap > 0) {
         for (let gx = x; gx < x + gap; gx++) hazards.push({ x: gx * TILE, y: (H - 1) * TILE, w: TILE, h: TILE, type: 'pit' });
         x += gap;
         gy = Math.max(H - 8, Math.min(H - 3, gy + rng.int(-1, 1)));
+        justGap = true;
         continue;
       }
       segments.push({ x0: x, x1: endX, gy });
@@ -57,14 +58,20 @@ const World = {
       for (let d = 0; d < nDec; d++) {
         decor.push({ type: rng.pick(['tree','lantern','rock','bamboo','grass','torii']), x: (x + rng.int(0, len - 1)) * TILE + 20, y: gy * TILE, s: rng.range(0.8, 1.3) });
       }
-      // враги на сегменте
+      // враги на сегменте (не на шипах)
       const nE = rng.int(1, 2 + Math.min(2, loc.diff));
       for (let e = 0; e < nE; e++) {
         const pool = this.enemyPool(locId);
-        spawns.push({ type: rng.pick(pool), x: (x + rng.int(1, len - 2)) * TILE + 20, y: gy * TILE });
+        for (let tries = 0; tries < 20; tries++) {
+          const sx2 = x + rng.int(1, len - 2);
+          if (grid[gy][sx2] !== 1) continue;
+          spawns.push({ type: rng.pick(pool), x: sx2 * TILE + 20, y: gy * TILE });
+          break;
+        }
       }
       x = endX;
       gy = Math.max(H - 8, Math.min(H - 3, gy + rng.int(-2, 2)));
+      justGap = false;
     }
 
     // --- арена босса: ровная площадка; вход слева ОТКРЫТ ---
@@ -75,12 +82,12 @@ const World = {
     // ворота арены: закрываются при входе босса, открываются после победы
     const gate = { x: arenaStart * TILE, y: (baseY - 4) * TILE, w: TILE, h: 4 * TILE, closed: false, triggered: false };
 
-    // безопасный поиск поверхности: твёрдый тайл с воздухом над ним
+    // безопасный поиск поверхности: твёрдый тайл (НЕ шипы) с воздухом над ним
     const surfaceAt = tx => {
       if (tx < 1 || tx >= W - 1) return -1;
       for (let sy = 2; sy < H; sy++) {
         const t = grid[sy][tx];
-        if ((t === 1 || t === 3) && grid[sy - 1][tx] === 0 && grid[sy - 2][tx] === 0) return sy;
+        if (t === 1 && grid[sy - 1][tx] === 0 && grid[sy - 2][tx] === 0) return sy;
       }
       return -1;
     };
