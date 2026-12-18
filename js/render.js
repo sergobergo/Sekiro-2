@@ -442,6 +442,12 @@ const Render = {
       ctx.strokeStyle = 'rgba(255,215,106,0.9)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(p.x + p.w/2, p.y + p.h/2, 30, 0, 7); ctx.stroke();
     }
+    // аура цепного парирования
+    if (p.parryFlow > 0) {
+      ctx.strokeStyle = `rgba(122,255,201,${0.3 + 0.45 * Math.abs(Math.sin(G.time * 6))})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x + p.w/2, p.y + p.h/2, 38 + Math.sin(G.time * 6) * 4, 0, 7); ctx.stroke();
+    }
   },
 
   drawEnemy(ctx, e) {

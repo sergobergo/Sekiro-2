@@ -153,6 +153,7 @@ function playerStats(save) {
     maxEmblems: 10 + 2 * u('emb'),
     gourdMax: 3 + u('gourd'),
     parryWindow: 0.22 + 0.012 * u('parry'),
+    parryFlowTime: 1.5 + 0.1 * u('parry'),
     dodgeIframes: 0.22 + 0.025 * u('dodge'),
     speedMul: 1 + 0.04 * u('speed'),
     magnetMul: 1 + 0.35 * u('magnet'),

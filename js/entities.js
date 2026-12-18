@@ -45,7 +45,7 @@ class Player {
     this.gourd = st.gourdMax; this.gourdMax = st.gourdMax;
     this.state = 'idle'; this.stateT = 0;
     this.combo = 0; this.attackT = 0; this.swingId = 0;
-    this.blocking = false; this.blockAge = 99;
+    this.blocking = false; this.blockAge = 99; this.parryFlow = 0;
     this.iframes = 0; this.invuln = 0;
     this.jumps = 0; this.coyote = 0; this.jumpBuf = 0;
     this.crouch = false; this.drinkT = 0; this.toolCd = 0;
@@ -65,6 +65,7 @@ class Player {
     this.stateT += dt;
     if (this.iframes > 0) this.iframes -= dt;
     if (this.invuln > 0) this.invuln -= dt;
+    if (this.parryFlow > 0) this.parryFlow -= dt;
     if (this.toolCd > 0) this.toolCd -= dt;
     if (this.postureDelay > 0) this.postureDelay -= dt;
     if (this.inCombat > 0) this.inCombat -= dt;
@@ -318,14 +319,20 @@ class Player {
     // опасная атака «размах» — перепрыгнуть
     if (perilous === 'sweep' && !this.onGround) { floatText(this.x, this.y - 12, 'Уклонение!', '#9fd0ff'); return false; }
 
-    if (this.blocking && this.state !== 'hurt') {
+    // мультипарирование: после парирования все атаки мобов короткое время парируются сами
+    const flowP = this.parryFlow > 0 && !!src && perilous !== 'grab';
+
+    if (!!src && ((this.blocking && this.state !== 'hurt') || flowP)) {
       if (perilous === 'grab') {
         // захват нельзя заблокировать
-      } else if (this.blockAge <= this.stats.parryWindow) {
-        // --- ПАРИРОВАНИЕ ---
+      } else if (flowP || this.blockAge <= this.stats.parryWindow) {
+        // --- ПАРИРОВАНИЕ (ручное или цепное) ---
+        const wasFlow = this.parryFlow > 0;
         SFX.parry(); sparks(cx + this.facing * 30, cy, 16);
         hitstop(0.09); World.addShake(3);
-        floatText(this.x, this.y - 16, 'ПАРИРОВАНИЕ!', '#ffd76a');
+        if (wasFlow) floatText(this.x, this.y - 16, 'ПАРИРОВАНИЕ!', '#ffd76a');
+        else floatText(this.x, this.y - 30, 'ЦЕПНОЕ ПАРИРОВАНИЕ!', '#7affc9');
+        this.parryFlow = this.stats.parryFlowTime;
         if (src && !src.dead) {
           src.posture += postureDmg * 1.6;
           src.postureDelay = 1.1;
