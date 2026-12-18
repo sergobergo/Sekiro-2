@@ -93,7 +93,7 @@ class Player {
       this.facing = move;
       this.vx = move * speed;
       if (this.onGround) { this.stepT += dt; if (this.stepT > 0.28) { this.stepT = 0; spawnParticles(this.x + this.w/2, this.y + this.h, 2, 'rgba(200,190,160,0.35)', 40, 0.4, 3, 0); } }
-    } else if (this.onGround && !busy) this.vx *= Math.pow(0.0001, dt);
+    } else if (this.onGround && !busy) this.vx = 0; // мгновенная остановка — без скольжения
     if (this.state === 'attack') this.vx *= Math.pow(0.001, dt);
 
     // --- прыжки ---
@@ -572,15 +572,27 @@ class Enemy {
     this.vy = Math.min(1500, this.vy + 2400 * dt);
     // не наступать на шипы и в пропасть (кроме боссов)
     if (!this.isBoss && this.onGround && Math.abs(this.vx) > 1) {
-      const ahead = this.facing > 0 ? this.x + this.w + 14 : this.x - 14;
+      const dirX = this.vx > 0 ? 1 : -1;
+      const ahead = dirX > 0 ? this.x + this.w + 14 : this.x - 14;
       const fx = Math.floor(ahead / TILE), fy = Math.floor((this.y + this.h + 16) / TILE);
       const t1 = World.tileAt(fx, fy), t2 = World.tileAt(fx, fy + 1), t3 = World.tileAt(fx, fy + 2);
-      const hazard = t1 === 3 || (t1 === 0 && t2 === 0 && t3 === 0); // шипы или обрыв
-      if (hazard) { this.vx = 0; this.dir *= -1; if (this.state !== 'combat') this.facing *= -1; }
+      const spike = t1 === 3 || t2 === 3 || t3 === 3;          // шипы на уровне или ниже (спуск)
+      const voidDrop = t1 === 0 && t2 === 0 && t3 === 0;       // обрыв
+      if (spike || voidDrop) {
+        this.vx = 0;
+        this.dir *= -1;
+        if (this.state !== 'combat') this.facing *= -1;
+      }
     }
     World.move(this, dt);
     // падение в пропасть — враг гибнет
     if (this.y > World.level.H * TILE + 120) { this.kill(); return; }
+    // шипы ранят врагов
+    if (this.onSpikes) {
+      this.hp -= 25 * dt;
+      if (Math.random() < dt * 8) sparks(this.x + this.w / 2, this.y + this.h - 4, 2);
+      if (this.hp <= 0) { this.onHpEmpty(); return; }
+    }
     // не уходить далеко от дома (кроме боссов)
     if (!this.isBoss && Math.abs(this.x - this.homeX) > 700) { this.alert = false; this.state = 'idle'; }
   }
