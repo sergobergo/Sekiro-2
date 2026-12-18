@@ -110,9 +110,11 @@ class Player {
     // --- гравитация ---
     this.vy = Math.min(1500, this.vy + 2400 * dt);
 
-    // --- блок / парирование ---
-    const wantBlock = Input.blockH() && !busy && this.onGround;
-    if (wantBlock && !this.blocking) { this.blocking = true; this.blockAge = 0; }
+    // --- блок / парирование (в том числе в воздухе) ---
+    const blockPressed = Input.blockP();
+    const wantBlock = (Input.blockH() || blockPressed) && !busy;
+    // свежее нажатие всегда сбрасывает окно парирования — быстрые тапы не теряются
+    if (wantBlock && (!this.blocking || blockPressed)) { this.blocking = true; this.blockAge = 0; }
     if (!wantBlock) this.blocking = false;
     if (this.blocking) this.blockAge += dt;
 
@@ -178,7 +180,7 @@ class Player {
     }
 
     World.move(this, dt);
-    if (this.y > World.level.H * TILE + 200) this.takeHit(null, 9999, 0, null, 0);
+    if (this.y > World.level.H * TILE + 120 && !this.dead) this.die();
 
     // подбор ячеек
     const magnetR = 90 * st.magnetMul;
@@ -565,6 +567,14 @@ class Enemy {
 
     this.vy = Math.min(1500, this.vy + 2400 * dt);
     World.move(this, dt);
+    // падение в пропасть — враг гибнет
+    if (this.y > World.level.H * TILE + 120) { this.kill(); return; }
+    // разворот у обрыва (кроме боссов)
+    if (!this.isBoss && this.onGround && Math.abs(this.vx) > 1) {
+      const ahead = this.facing > 0 ? this.x + this.w + 12 : this.x - 12;
+      const floorT = World.tileAt(Math.floor(ahead / TILE), Math.floor((this.y + this.h + 14) / TILE));
+      if (floorT === 0) { this.dir *= -1; this.vx = 0; this.facing *= -1; }
+    }
     // не уходить далеко от дома (кроме боссов)
     if (!this.isBoss && Math.abs(this.x - this.homeX) > 700) { this.alert = false; this.state = 'idle'; }
   }

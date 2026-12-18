@@ -67,39 +67,52 @@ const World = {
       gy = Math.max(H - 8, Math.min(H - 3, gy + rng.int(-2, 2)));
     }
 
-    // --- арена босса: ровная площадка, стены по бокам ---
-    for (let ax = arenaStart; ax < W; ax++) {
+    // --- арена босса: ровная площадка; вход слева ОТКРЫТ ---
+    for (let ax = arenaStart - 4; ax < W; ax++) {
       for (let ay = baseY; ay < H; ay++) grid[ay][ax] = 1;
     }
-    for (let ay = 0; ay < H; ay++) { grid[ay][arenaStart] = 1; grid[ay][W - 1] = 1; grid[ay][0] = 1; }
-    // ворота арены (открываются при входе)
-    const gate = { x: arenaStart * TILE, y: (baseY - 4) * TILE, w: TILE, h: 4 * TILE, open: false, triggered: false };
+    for (let ay = 0; ay < H; ay++) { grid[ay][W - 1] = 1; grid[ay][0] = 1; }
+    // ворота арены: закрываются при входе босса, открываются после победы
+    const gate = { x: arenaStart * TILE, y: (baseY - 4) * TILE, w: TILE, h: 4 * TILE, closed: false, triggered: false };
+
+    // безопасный поиск поверхности: твёрдый тайл с воздухом над ним
+    const surfaceAt = tx => {
+      if (tx < 1 || tx >= W - 1) return -1;
+      for (let sy = 2; sy < H; sy++) {
+        const t = grid[sy][tx];
+        if ((t === 1 || t === 3) && grid[sy - 1][tx] === 0 && grid[sy - 2][tx] === 0) return sy;
+      }
+      return -1;
+    };
 
     // --- идолы (контрольные точки) ---
     const idols = [];
     [0.38, 0.72].forEach(f => {
-      const ix = Math.floor(W * f);
-      let iy = baseY;
-      for (let sy = 0; sy < H; sy++) if (grid[sy][ix] === 1) { iy = sy; break; }
-      idols.push({ x: ix * TILE + 20, y: iy * TILE, lit: false });
+      for (let tries = 0; tries < 40; tries++) {
+        const ix = Math.floor(W * f) + rng.int(-6, 6);
+        const iy = surfaceAt(ix);
+        if (iy > 0) { idols.push({ x: ix * TILE + 20, y: iy * TILE, lit: false }); break; }
+      }
     });
 
-    // --- сундуки ---
+    // --- сундуки (только на твёрдой опоре) ---
     const chestSpots = [];
     for (let i = 0; i < 3; i++) {
-      const cx = rng.int(10, arenaStart - 8);
-      let cy = baseY;
-      for (let sy = 0; sy < H; sy++) if (grid[sy][cx] === 1) { cy = sy; break; }
-      chestSpots.push({ x: cx * TILE + 20, y: cy * TILE, opened: false, loot: this.rollLoot(locId, rng) });
+      for (let tries = 0; tries < 40; tries++) {
+        const cx = rng.int(10, arenaStart - 8);
+        const cy = surfaceAt(cx);
+        if (cy > 0) { chestSpots.push({ x: cx * TILE + 20, y: cy * TILE, opened: false, loot: this.rollLoot(locId, rng) }); break; }
+      }
     }
 
     // --- ячейки-души разбросаны по уровню ---
     const cells = [];
     for (let i = 0; i < 14; i++) {
-      const cx = rng.int(4, arenaStart - 4);
-      let cy = baseY;
-      for (let sy = 0; sy < H; sy++) if (grid[sy][cx] === 1) { cy = sy; break; }
-      cells.push({ x: cx * TILE + 20, y: cy * TILE - 30, amt: rng.int(2, 5), taken: false, bob: rng.range(0, 6) });
+      for (let tries = 0; tries < 20; tries++) {
+        const cx = rng.int(4, arenaStart - 4);
+        const cy = surfaceAt(cx);
+        if (cy > 0) { cells.push({ x: cx * TILE + 20, y: cy * TILE - 30, amt: rng.int(2, 5), taken: false, bob: rng.range(0, 6) }); break; }
+      }
     }
 
     this.level = {
@@ -171,7 +184,8 @@ const World = {
   tileAt(tx, ty) {
     const L = this.level;
     if (!L) return 0;
-    if (tx < 0 || ty < 0 || tx >= L.W || ty >= L.H) return 1;
+    if (ty >= L.H) return 0; // под картой пусто — падение в пропасть
+    if (tx < 0 || ty < 0 || tx >= L.W) return 1;
     return L.grid[ty][tx];
   },
   rectHitsSolid(e, oneWayOk) {
@@ -197,7 +211,7 @@ const World = {
     e.y += e.vy * dt;
     e.onGround = false;
     const x0 = Math.floor(e.x / TILE), x1 = Math.floor((e.x + e.w - 1) / TILE);
-    const y0 = Math.floor(e.y / TILE), y1 = Math.floor((e.y + e.h - 1) / TILE);
+    const y0 = Math.floor(e.y / TILE), y1 = Math.floor((e.y + e.h) / TILE); // включая нижний край — без мерцания onGround
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const t = this.tileAt(tx, ty);
       if (t === 1 || t === 3) { // шипы тоже твёрдые

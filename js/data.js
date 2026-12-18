@@ -152,7 +152,7 @@ function playerStats(save) {
     atkBonus: u('atk'),
     maxEmblems: 10 + 2 * u('emb'),
     gourdMax: 3 + u('gourd'),
-    parryWindow: 0.16 + 0.008 * u('parry'),
+    parryWindow: 0.22 + 0.012 * u('parry'),
     dodgeIframes: 0.22 + 0.025 * u('dodge'),
     speedMul: 1 + 0.04 * u('speed'),
     magnetMul: 1 + 0.35 * u('magnet'),

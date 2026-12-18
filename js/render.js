@@ -453,6 +453,12 @@ const Render = {
       ctx.font = 'bold 26px serif'; ctx.textAlign = 'center';
       ctx.fillText('危', e.x + e.w/2, e.y - 16 + Math.sin(G.time * 10) * 2);
     }
+    // телеграф удара: пульсирующее кольцо — момент для парирования
+    if (e.state === 'windup') {
+      ctx.strokeStyle = `rgba(255,225,140,${0.3 + 0.5 * Math.abs(Math.sin(G.time * 16))})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(e.x + e.w/2, e.y + e.h * 0.35, e.w * 0.95, 0, 7); ctx.stroke();
+    }
     if (e.state === 'broken') {
       ctx.fillStyle = '#ffd76a';
       ctx.font = 'bold 26px serif'; ctx.textAlign = 'center';
